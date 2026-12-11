@@ -152,17 +152,17 @@ def chrome():
 
 
 def show(url, folder):
+    # Chrome does not open its extensions page when another program asks, so the welcome page says how to
     c = chrome()
     if osdep.WINDOWS:
         subprocess.Popen(["explorer.exe", folder])
         if c:
-            subprocess.Popen([c, "chrome://extensions", url], close_fds=True, creationflags=subprocess.DETACHED_PROCESS)
+            subprocess.Popen([c, url], close_fds=True, creationflags=subprocess.DETACHED_PROCESS)
         else:
             os.startfile(url)
     else:
         subprocess.run(["open", "-R", folder])
         if c:
-            subprocess.run(["open", "-a", c, "chrome://extensions"])
             subprocess.run(["open", "-a", c, url])
         else:
             subprocess.run(["open", url])

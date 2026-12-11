@@ -94,7 +94,7 @@ def environment(name, path=None):
     return env
 
 
-def _cmd(name, args, timeout=20):
+def _cmd(name, args, timeout=45):
     path = find(name)
     try:
         r = run([*command(name), *args], timeout, env=environment(name, path), max_bytes=100_000)
@@ -118,7 +118,8 @@ def signed_in(name):
 
 
 def version(name):
-    return _cmd(name, ["--version"])[0].splitlines()[0][:100] if find(name) else ""
+    out = _cmd(name, ["--version"])[0] if find(name) else ""
+    return out.splitlines()[0][:100] if out else ""  # a program's very first start can be slow enough to time out
 
 
 # ---------- sign-in and install, started by a button on the setup page ----------

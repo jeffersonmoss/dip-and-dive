@@ -92,7 +92,7 @@ async function check() {
   try {
     if (!cfg) cfg = await loadLocalConfig(chrome);
     if (!cfg) throw Object.assign(new Error("not installed"), { missing: true });
-    const r = await call("GET", "/setup");
+    const r = await call("GET", "/setup", null, 60000)  /* a newly installed program starts slowly once */;
     if (r.status === 401 || r.status === 403) { cfg = null; throw Object.assign(new Error("refused"), { refused: true }); }
     if (r.status !== 200) throw new Error("no answer");
     const s = r.json, views = {};

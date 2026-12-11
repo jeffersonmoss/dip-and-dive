@@ -486,6 +486,27 @@ class Round3(Base):
         self.assertEqual(h["codex_ready"], bool(h["codex_logged_in"] and h["codex_isolation_ok"]))
 
 
+class Setup(Base):
+    def test_a_program_that_prints_nothing_does_not_break_the_setup_page(self):
+        p = os.path.join(_SUP, "silent.py")
+        open(p, "w").write("")
+        fakes.reset()
+        for n in ("claude", "codex"):
+            fakes.use(n, p)
+        c, r = self.req("GET", "/setup")
+        self.assertEqual(c, 200)
+        self.assertEqual((r["providers"]["claude"]["installed"], r["providers"]["claude"]["signed_in"], r["providers"]["claude"]["version"]), (True, False, ""))
+
+    def test_setup_buttons_take_only_known_providers_and_codes(self):
+        for body in ({"provider": "bash"}, {"provider": ["claude"]}, {}):
+            self.assertEqual(self.req("POST", "/setup/install", body)[0], 400, body)
+        self.assertEqual(self.req("POST", "/setup/code", {"provider": "claude", "code": "a b\nc"})[0], 400)
+        self.assertEqual(self.req("GET", "/welcome/status", auth=False)[0], 200)
+        self.assertEqual(self.req("GET", "/setup", auth=False)[0], 401)
+        self.assertEqual(self.req("POST", "/setup/install", {"provider": "claude"}, auth=False)[0], 401)
+        self.assertEqual(self.req("GET", "/welcome/../token", auth=False)[0], 404)
+
+
 class StaleClearGeneration(Base):
     """Cross-machine clear: a client that last saw an older clear generation than the helper's is refused with 409
     stale_clear_generation, and nothing is made (no job, no fetch, no model call, no stored history)."""

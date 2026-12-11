@@ -1,0 +1,217 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2; --fg: #1c1b19; --muted: #6b675f; --card: #ffffff; --line: #d9d5cc;
+  --claude: #D97757; --claude-edge: #A9502F; --claude-pale: #F6D6C9; --claude-pale-edge: #D9A895; --on-claude: #ffffff;
+  --codex: #2B6CF6; --codex-edge: #1A47B0; --codex-pale: #CFE0FF; --codex-pale-edge: #9DB8F0; --on-codex: #ffffff;
+  --light-btn: #ffffff; --light-btn-edge: #b9b5ab; --on-pale: #2a2724;
+  --err-bg: #fde8e6; --err-fg: #8c1d13; --link: #1a55c4; --success: #278443;
+  --rec: #d1281b; --rec-edge: #8f150c; --on-rec: #ffffff; --q-bg: #ebe8e1;
+  /* Light mode: the five big buttons and the hourglass and send buttons are white, on a light-grey rim and ledge. Dark mode
+     (below) keeps them black exactly as before. */
+  --mode-bg: #ffffff; --mode-border: #c9c5bc; --mode-ledge: #b9b5ab; --on-mode: #111111; --action-rim: #9a958a;
+  --mode-pressed-bg: radial-gradient(circle at 50% 58%, #ffffff 0, #f1efea 72%);
+  --mode-pressed-inset: inset 0 3px 8px rgba(0, 0, 0, .18);
+  --fav-outline: rgba(0, 0, 0, .45);
+  /* the playlist arrows: violet pills, unlike any other control */
+  --pl: #6a48d4; --pl-edge: #4a2ea3; --on-pl: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d1c1a; --fg: #ecebe7; --muted: #9b968c; --card: #262522; --line: #3b3935;
+    /* Dip squares stay pale (pale orange, pale blue, dark text) in dark mode too; only the edges deepen */
+    --claude-pale-edge: #9a6a58; --codex-pale-edge: #6e8ac0;
+    --light-btn: #e9e8e4; --light-btn-edge: #8b877d;
+    --err-bg: #4a1f1b; --err-fg: #ffb4ab; --link: #8ab4ff; --success: #82c995;
+    --rec: #c62a1c; --rec-edge: #8f150c; --q-bg: #34322e;
+    --mode-bg: #000000; --mode-border: #34322e; --mode-ledge: #5a5750; --on-mode: #ffffff; --action-rim: #e9e6df;
+    --mode-pressed-bg: radial-gradient(circle at 50% 58%, #161616 0, #000 72%);
+    --mode-pressed-inset: inset 0 4px 10px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .06);
+    --fav-outline: rgba(255, 255, 255, .5);
+    --pl: #7d5ff0; --pl-edge: #4f37b0;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+  height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+}
+/* Everything scrolls in #page; the question controls (#ask) are docked below it, so no result, answer or message above
+   them can ever move the mic button between the click that starts a recording and the click that pauses it. */
+#page { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.muted { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+#urlform { display: flex; gap: 8px; }
+#urlinput { flex: 1; min-width: 0; padding: 9px 10px; font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+#urlinput:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
+#go { padding: 0 16px; font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1.2; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+#go:active { transform: translateY(1px); }
+header #title { font-weight: 600; font-size: 15px; color: var(--link); text-decoration: none; overflow-wrap: anywhere; display: block; }
+header #title:not([href]) { color: var(--fg); }
+/* The creator under the title: black in light mode, white in dark (--fg), a link only when the channel page is known. */
+header #creator { margin-top: 3px; font-size: 13px; font-weight: 500; color: var(--fg);
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header #creator .details { font-weight: 400; color: var(--muted, var(--fg)); }
+header #creator a { color: var(--fg); text-decoration: none; }
+header #creator a:hover { text-decoration: underline; }
+#buttons { --u: calc((100% - 32px) / 5); display: grid; grid-template-columns: repeat(5, var(--u)); justify-content: center; gap: 8px; }
+#youtubeactionnotice { text-align: center; margin-top: -6px; }
+/* Three buttons (black in dark mode, white in light mode): the pin action is the old square (one fifth of the row, less the gaps, --u) in the center, and each
+   provider (Claude, Codex) is 1.5 times that width at the same height, with its logo at full strength. Unpressed they stand
+   on a ledge; a pressed mode sinks, loses the ledge, takes inset shading and a rim and glow in the provider's colour (--rim),
+   in both themes. The pin (button.action) is not a mode: it never takes the pressed look. */
+button.mode {
+  aspect-ratio: 1; min-height: 56px; border-radius: 12px; border: 2px solid var(--mode-border); cursor: pointer; padding: 0;
+  display: flex; align-items: center; justify-content: center; background: var(--mode-bg); color: var(--on-mode);
+  box-shadow: 0 4px 0 var(--mode-ledge); transition: transform .06s, box-shadow .06s;
+}
+button.mode img, button.mode svg { width: 34px; height: 34px; display: block; pointer-events: none; }
+button.handoff img { width: 28px; height: 28px; }
+button.handoff:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+button.claude-dip { --rim: #D97757; --glow: rgba(217, 119, 87, .55); }
+button.codex-dip  { --rim: #5B8CFF; --glow: rgba(91, 140, 255, .55); }
+button.action                         { --rim: var(--action-rim); }
+button.mode:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--rim); }
+/* physically pressed: sunk by its ledge, inset shading, and a rim and glow in the provider's colour */
+button.mode[aria-pressed="true"] {
+  transform: translateY(3px);
+  border-color: var(--rim);
+  background: var(--mode-pressed-bg);
+  box-shadow: var(--mode-pressed-inset), 0 0 9px 1px var(--glow);
+}
+button.mode:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; filter: grayscale(.6); }
+button.mode:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+button.action:active { border-color: var(--rim); }
+#result { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px; overflow-wrap: anywhere; }
+#result a { color: var(--link); }
+#result code { background: rgba(127,127,127,.18); padding: 1px 4px; border-radius: 4px; }
+#result pre { background: rgba(127,127,127,.15); padding: 8px; border-radius: 6px; overflow-x: auto; }
+/* question box */
+/* the docked bottom row: History, the question box, Speak and Ask, about a third less tall than before (36 px controls) */
+#ask { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 5px 12px 6px; border-top: 1px solid var(--line); background: var(--bg); }
+#askrow { display: flex; gap: 6px; align-items: stretch; }
+#askspace { flex: 1; min-width: 8px; cursor: text; }
+.rowbtn.sq { width: 36px; }
+.rowbtn:disabled { opacity: .35; cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* History and Ask: black with white icons in dark mode, white with dark icons in light mode (Speak is white in both) */
+.rowbtn {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 36px; padding: 0;
+  border-radius: 10px; border: 1px solid var(--mode-border); background: var(--mode-bg); color: var(--on-mode); cursor: pointer;
+}
+.rowbtn:active:not(:disabled) { transform: translateY(1px); }
+#historylink:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+#thread:empty { display: none; }
+#thread { display: flex; flex-direction: column; gap: 8px; }
+.turn { display: flex; flex-direction: column; gap: 4px; }
+.turn .q { align-self: flex-end; max-width: 92%; background: var(--q-bg); border-radius: 12px 12px 3px 12px; padding: 6px 12px; overflow-wrap: anywhere; font-size: 13px; }
+.turn .a { background: var(--card); border: 1px solid var(--line); border-radius: 3px 12px 12px 12px; padding: 2px 12px; overflow-wrap: anywhere; }
+.turn .a.pending { color: var(--muted); padding: 8px 12px; font-size: 13px; }
+.turn .a a { color: var(--link); }
+.turn .a code { background: rgba(127,127,127,.18); padding: 1px 4px; border-radius: 4px; }
+.turn .a pre { background: rgba(127,127,127,.15); padding: 8px; border-radius: 6px; overflow-x: auto; }
+#askform { display: flex; flex-direction: column; gap: 6px; }
+/* the question field sits above the row and grows upward with the question (panel.js sets its height) */
+#askinput { box-sizing: border-box; width: 100%; min-height: 36px; max-height: 45vh; padding: 8px 10px; font: inherit; line-height: 1.35;
+  resize: none; overflow-y: auto; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+#askinput:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
+#mic {
+  /* A solid white button with a black microphone in both themes. Fixed size and no transform in any state: it must not
+     move or resize between the click that starts a recording and the click that pauses it. */
+  width: 44px; height: 36px; border-radius: 10px; border: 2px solid var(--light-btn-edge); background: #ffffff; color: #111111;
+  box-shadow: 0 2px 0 var(--light-btn-edge);
+}
+/* listening: red with a white microphone and a pulsing ring, in the same place and size */
+#mic[data-state="listening"], #mic[data-state="starting"] { background: var(--rec); color: var(--on-rec); border-color: var(--rec-edge); box-shadow: inset 0 2px 6px rgba(0,0,0,.45); animation: rec 1.2s ease-in-out infinite; }
+#mic[data-state="stopping"] { background: var(--rec); color: var(--on-rec); border-color: var(--rec-edge); opacity: .8; animation: none; }
+#mic:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+#mic:active:not(:disabled) { transform: none; }
+#mic:focus-visible, #askgo:focus-visible, #micsetup:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+@keyframes rec { 0%, 100% { box-shadow: inset 0 2px 6px rgba(0,0,0,.45), 0 0 0 0 rgba(224,64,47,.55); } 50% { box-shadow: inset 0 2px 6px rgba(0,0,0,.45), 0 0 0 5px rgba(224,64,47,0); } }
+#askgo:disabled { opacity: .45; cursor: not-allowed; }
+#askgo:active:not(:disabled) { transform: translateY(1px); }
+.micmsg { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#ask { position: relative; }
+#micinfo { position: absolute; right: 12px; bottom: calc(100% - 4px); z-index: 5; width: min(300px, calc(100% - 24px)); box-sizing: border-box;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg);
+  box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+#micinfo[hidden] { display: none; }
+.micinfo-head { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+#micinfo-list { display: flex; flex-direction: column; gap: 2px; }
+.micopt { display: flex; gap: 8px; align-items: baseline; text-align: left; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 7px;
+  border: 1px solid transparent; background: none; color: var(--fg); cursor: pointer; overflow-wrap: anywhere; }
+.micopt:hover { background: var(--bg); }
+.micopt:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
+.micopt .tick { flex: none; width: 1em; color: var(--success); }
+.micopt[aria-checked="true"] { font-weight: 600; border-color: var(--line); }
+.micopt.missing { color: var(--err-fg); }
+#micinfo-line { font-size: 12px; }
+.micinfo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.micinfo-actions button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.micinfo-actions button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.micinfo-note { font-size: 11px; margin-top: 2px; }
+.micmsg.err { color: var(--err-fg); background: var(--err-bg); padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+#micsetup { align-self: flex-start; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1.2; border-radius: 10px; cursor: pointer; background: var(--light-btn); color: #2a2724; border: 2px solid var(--light-btn-edge); box-shadow: 0 3px 0 var(--light-btn-edge); }
+.reason { font-size: 12px; color: var(--muted); margin-top: -4px; }
+.error { padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+.error { background: var(--err-bg); color: var(--err-fg); }
+/* The two rows that close the summary card, so they scroll with the summary: the YouTube row (Watched, Like, Dislike) and the
+   Saved row (Saved, the status while a Dip runs, the Settings gear). Always two lines; at very narrow widths the contents wrap. */
+#hist { margin: 10px 0 6px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.hrow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 30px; }
+.hrow .yt { width: 22px; height: 16px; flex: none; }
+.hrow img.fav { width: 18px; height: 18px; object-fit: contain; flex: none; filter: drop-shadow(0.6px 0 0 var(--fav-outline)) drop-shadow(-0.6px 0 0 var(--fav-outline)) drop-shadow(0 0.6px 0 var(--fav-outline)) drop-shadow(0 -0.6px 0 var(--fav-outline)); }
+.hrow b { white-space: nowrap; }
+.hrow .spacer { flex: 1 1 0; }
+.hrow #status { text-align: right; min-width: 0; }
+.check { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; color: var(--fg); }
+.check input { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--link); }
+.check input:disabled { cursor: default; }
+.check input:disabled + span { color: var(--muted); }
+.check input:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.savebox input:disabled { cursor: progress; }
+/* Thumbs, like YouTube's: outlined when off, filled when on; busy while the hidden window works */
+.thumb { width: 30px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); cursor: pointer; }
+.thumb svg { width: 17px; height: 17px; }
+.thumb:hover:not(:disabled) { color: var(--fg); border-color: var(--muted); }
+.thumb[aria-pressed="true"] { color: var(--fg); }
+.thumb[aria-pressed="true"] svg path { fill: currentColor; }
+.thumb[data-state="working"] { color: var(--link); animation: working 1s ease-in-out infinite; }
+.thumb:disabled:not([data-state="working"]) { opacity: .45; cursor: not-allowed; }
+.thumb:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+@keyframes working { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+#options { margin: 0; }
+.iconbtn {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer;
+}
+.iconbtn:hover { color: var(--fg); }
+.iconbtn:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+body.busy #status::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 6px; border: 2px solid var(--muted); border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { button.mode { transition: none; } .thumb[data-state="working"] { animation: none; } body.busy #status::after { animation: none; } #mic[data-state="listening"], #mic[data-state="starting"] { animation: none; } }
+[hidden] { display: none !important; }
+
+/* shown until Claude or Codex can answer */
+#setup p { margin: 0 0 8px; }
+#setup-btn {
+  display: block; width: 100%; padding: 14px;
+  background: var(--link); color: #fff;
+  border: 0; border-radius: 8px;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+@media (prefers-color-scheme: dark) { #setup-btn { color: #10131a; } }
+#setup-btn:hover, #setup-btn:focus-visible { filter: brightness(1.08); }
+
+/* playlist row (1.10), right under the five buttons: two long, low violet pills with stemmed arrows, the position between them */
+#plrow { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; }
+#plrow[hidden] { display: none; }
+.plbtn { flex: 1 1 0; min-width: 64px; height: 26px; padding: 0 10px; display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; border: 1px solid var(--pl-edge); background: var(--pl); color: var(--on-pl); cursor: pointer;
+  box-shadow: 0 2px 0 var(--pl-edge); }
+.plbtn svg { width: 100%; max-width: 96px; height: 14px; }
+.plbtn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--pl-edge); }
+.plbtn:disabled { opacity: .3; cursor: default; box-shadow: none; }
+.plbtn:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+#plpos { flex: 0 1 auto; max-width: 42%; display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 0; }
+#plcount { font-size: 12px; font-weight: 600; white-space: nowrap; }
+#pltitle { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

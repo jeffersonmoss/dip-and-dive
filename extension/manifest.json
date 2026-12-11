@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Dip'n'Dive",
+  "version": "1.0.0",
+  "description": "Right-click a link, page or YouTube video for a short summary from your own Claude or Codex.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7z9/nXIY2QAG58a6pmNG4TkUAMmjreRF00A934yHBFoLWB4IbpoHm3Jy5BG6nYwk6k/EwU/nBFF+84gLCbeTTEqLBDXknrK/vfPMX+DOTpf9vQDFy8DZqaPeT2LHCfdZMtZfx+2mBH1GIuqmOidPSEbIQC6ukrrVR6BPu4t79hkoELvpW+Rucr5GygrBzHRHY9AO5ji7GcAp//vBNwKw7HF9bArp0k+TEsH9B1T1FvgwkHGWaBFS7+axCbHZa2QgvXLU/IrbY9w5iU9v8pv5gDXvs2FNSngZq4bVTmr6mD06hiRbNNbywCarKjMB4Taf2QP9L3x2I+PjQHQ2M3I3JQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "contextMenus",
+    "sidePanel",
+    "storage",
+    "alarms",
+    "clipboardWrite",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "optional_permissions": [
+    "tabs"
+  ],
+  "optional_host_permissions": [
+    "https://claude.ai/*",
+    "https://chatgpt.com/*",
+    "https://www.youtube.com/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Dip'n'Dive"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "commands": {
+    "toggle-panel": {
+      "suggested_key": {
+        "default": "Alt+W",
+        "mac": "Alt+W"
+      },
+      "description": "Open or close the Dip'n'Dive panel"
+    }
+  }
+}

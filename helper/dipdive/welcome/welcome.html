@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Add Dip'n'Dive to Chrome</title><link rel="icon" href="/welcome/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f2;--fg:#1c1b19;--muted:#6b675f;--card:#fff;--line:#d9d5cc;--link:#1a55c4;--ok:#1f6f38;--ok-bg:#e3f2e6}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1c1a;--fg:#ecebe7;--muted:#a8a398;--card:#262522;--line:#3b3935;--link:#8ab4ff;--ok:#9fdcae;--ok-bg:#1f3325}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:680px;padding:40px 20px 64px;background:var(--bg);color:var(--fg);font:17px/1.5 -apple-system,"Segoe UI",system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;margin-bottom:8px}h1{font-size:28px;line-height:1.2;margin:0;text-wrap:balance}p{margin:4px 0}.muted{color:var(--muted)}
+ol{list-style:none;counter-reset:n;padding:0;margin:24px 0}li{counter-increment:n;position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 64px;margin:12px 0}
+li::before{content:counter(n);position:absolute;left:18px;top:16px;width:30px;height:30px;border-radius:50%;background:var(--fg);color:var(--bg);font-weight:700;display:grid;place-items:center;font-size:16px}
+.path{display:flex;gap:8px;margin-top:8px}code{flex:1;min-width:0;overflow-wrap:anywhere;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px}
+button{font:inherit;font-size:15px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}button:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+#state{padding:14px 18px;border-radius:12px;border:1px solid var(--line)}#state.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent;font-weight:600}
+</style>
+</head>
+<body>
+<header><img src="/welcome/icon.png" width="56" height="56" alt=""><div><h1>Add Dip'n'Dive to Chrome</h1><p class="muted">The helper is installed. Three steps are left.</p></div></header>
+<ol>
+<li><b>Open Chrome's extensions page.</b><p class="muted">Paste this in Chrome's address bar and press Enter.</p><div class="path"><code id="ext">chrome://extensions</code><button type="button" data-copy="ext">Copy</button></div></li>
+<li><b>Turn on Developer mode.</b><p class="muted">The switch is at the top right of that page.</p></li>
+<li><b>Click Load unpacked and choose this folder.</b><p class="muted">It is also open in {{FILES}}. You can drag it onto the extensions page instead.</p><div class="path"><code id="folder">{{FOLDER}}</code><button type="button" data-copy="folder">Copy</button></div></li>
+</ol>
+<div id="state" role="status">Waiting for the extension...</div>
+<script>
+for (const b of document.querySelectorAll("[data-copy]")) b.addEventListener("click", async () => {
+  const el = document.getElementById(b.dataset.copy);
+  try { await navigator.clipboard.writeText(el.textContent); b.textContent = "Copied"; } catch { getSelection().selectAllChildren(el); }
+  setTimeout(() => { b.textContent = "Copy"; }, 2000);
+});
+(async function look() {
+  try {
+    const r = await (await fetch("/welcome/status", { cache: "no-store" })).json();
+    if (r.connected) {
+      const s = document.getElementById("state");
+      s.className = "ok"; s.textContent = "Connected. Continue on the setup page that just opened. You can close this one.";
+      return;
+    }
+  } catch {}
+  setTimeout(look, 1500);
+})();
+</script>
+</body>
+</html>

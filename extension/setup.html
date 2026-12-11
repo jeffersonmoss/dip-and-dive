@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Set up Dip'n'Dive</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <header><img src="icons/128.png" width="56" height="56" alt=""><div><h1>Set up Dip'n'Dive</h1><p>Connect the AI you already use, and you are done.</p></div></header>
+
+  <div id="helper" class="banner" role="status">Looking for the helper on this computer...</div>
+
+  <main id="main" hidden>
+    <h2>Connect Claude or Codex</h2>
+    <p class="lead">One is enough. Connect both and you can choose for each summary. Dip'n'Dive uses your own plan and never sees your password.</p>
+    <div class="cards">
+      <section class="card" id="claude" aria-labelledby="claude-name">
+        <div class="head"><img src="icons/modes/claude-dive-72.png" width="36" height="36" alt=""><h3 id="claude-name">Claude</h3><span class="badge"></span></div>
+        <p class="about">Uses your Claude plan. A paid plan such as Pro or Max is needed.</p>
+        <div class="body"></div>
+      </section>
+      <section class="card" id="codex" aria-labelledby="codex-name">
+        <div class="head"><img src="icons/modes/codex-dive-72.png" width="36" height="36" alt=""><h3 id="codex-name">Codex</h3><span class="badge"></span></div>
+        <p class="about">Uses your ChatGPT plan, through OpenAI's Codex.</p>
+        <div class="body"></div>
+      </section>
+    </div>
+
+    <section id="done" hidden>
+      <h2>You're ready</h2>
+      <ol>
+        <li><b>Right-click</b> any link, page or YouTube video and choose <b>Dip'n'Dive</b>.</li>
+        <li>Press <kbd id="key">Alt+W</kbd> to open or close the panel.</li>
+        <li>To keep the button in view, click the puzzle piece at the top right of Chrome, then the pin next to Dip'n'Dive.</li>
+      </ol>
+      <button id="try" class="primary" type="button">Try it on a page</button>
+    </section>
+  </main>
+  <script type="module" src="setup.js"></script>
+</body>
+</html>

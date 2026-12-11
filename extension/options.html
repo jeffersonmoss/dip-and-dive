@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Dip'n'Dive settings</title>
+  <link rel="icon" href="icons/48.png">
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <header><img src="icons/128.png" width="56" height="56" alt=""><h1>Dip'n'Dive settings</h1></header>
+
+  <h2>Claude and Codex</h2>
+  <p class="lead">Connect, change account, or check that both still work.</p>
+  <p><button id="opensetup" class="primary" type="button">Open setup</button></p>
+
+  <h2>YouTube</h2>
+  <label class="check"><input id="recordWatched" type="checkbox"><span>Save transcripts of videos I watch</span></label>
+  <small>When you stay on a video for 2 minutes, its transcript is added to a file for that month in your Dip and Dive folder. Shorts, live streams and incognito windows are skipped. Nothing leaves this computer.</small>
+  <p id="watchedAccess" hidden><small>Chrome needs to let Dip'n'Dive see which tab is showing a video.</small> <button id="watchedAllow" type="button">Allow tab access</button></p>
+
+  <h2>Continue a conversation</h2>
+  <p class="lead">The left and right arrows in the panel send a summary to a new chat. To use a project instead, paste its address.</p>
+  <label for="handoffClaude">Claude</label>
+  <input id="handoffClaude" type="url" autocomplete="off">
+  <label for="handoffChatgpt">ChatGPT</label>
+  <input id="handoffChatgpt" type="url" autocomplete="off">
+  <p><button id="save" type="button">Save</button></p>
+  <div id="msg" role="status"></div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

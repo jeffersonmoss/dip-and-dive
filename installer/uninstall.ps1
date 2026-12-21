@@ -13,6 +13,7 @@ if ((Test-Path $py) -and (Test-Path "$app\app\run_helper.py")) {
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Dip and Dive' -ErrorAction SilentlyContinue
 foreach ($part in 'app', 'bin', 'cache', 'data', 'env', 'python', 'config.json') { Remove-Item "$app\$part" -Recurse -Force -ErrorAction SilentlyContinue }
 Remove-Item "$user\Extension" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item "$user\Queue" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item "$user\Uninstall Dip and Dive.cmd" -Force -ErrorAction SilentlyContinue
 foreach ($d in $app, $user) { if ((Test-Path $d) -and -not (Get-ChildItem $d -Force)) { Remove-Item $d -Force } }
 if (Test-Path "$app\env") { Write-Host "Some files are still in use. Delete this folder after a restart: $app" }

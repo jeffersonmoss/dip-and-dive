@@ -603,6 +603,12 @@ export class Controller {
     if (!step) { this.setTrail(this.trail, false); return false; }
     if (this.s.mic.state !== MIC.IDLE) this.voice.cancel();
     await this.setTrail(step.trail);
+    if (step.item.queued) {  // a queued link: summarize it now; its finished summary takes this stop's place (pushTrail)
+      if (!this.s.configured) return false;
+      this.resetAsk();
+      await this.submitUrl(step.item.url);
+      return true;
+    }
     this.showStored(step.item);
     return true;
   }

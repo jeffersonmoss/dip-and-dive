@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TRAIL, canBack, canForward, emptyTrail, pushTrail, stepTrail } from "../lib/trail.js";
+import { TRAIL, canBack, canForward, emptyTrail, pushTrail, queueTrail, queuedCount, stepTrail } from "../lib/trail.js";
 import { rig, slot } from "./rig.mjs";
 
 const it = (n) => ({ url: `https://v.test/${n}`, jobId: `j${n}`, entryId: `j${n}`, title: `T${n}`, mode: "claude-dip", result: `S${n}` });
@@ -102,4 +102,43 @@ test("back and forward show the stored summary and its kept Q&A without a new jo
   assert.equal(await r.c.goTrail(1), true);
   assert.equal(r.state.last.result, "Other summary");
   assert.equal(await r.c.goTrail(1), false, "no further forward");
+});
+
+test("queue: queued links wait at the end, survive a new summary after going back, and become their summary", () => {
+  let t = emptyTrail();
+  t = queueTrail(t, "https://q.test/a");             // queued with nothing shown yet: forward reaches it
+  assert.deepEqual([t.pos, canForward(t), canBack(t)], [-1, true, false]);
+  t = emptyTrail();
+  for (const n of [1, 2]) t = pushTrail(t, it(n));
+  t = queueTrail(t, "https://q.test/a"); t = queueTrail(t, "https://q.test/b"); t = queueTrail(t, "https://q.test/a");
+  assert.equal(queuedCount(t), 2);
+  assert.deepEqual([t.pos, canForward(t)], [1, true]);
+  t = stepTrail(t, -1).trail;                          // back to 1, then a new summary: 2 is cut off, the queue is kept
+  t = pushTrail(t, it(3));
+  assert.deepEqual(t.items.map((x) => x.jobId || x.url), ["j1", "j3", "https://q.test/a", "https://q.test/b"]);
+  const s = stepTrail(t, 1);                           // forward lands on the first queued link
+  assert.ok(s.item.queued);
+  t = pushTrail(s.trail, { ...it(9), url: "https://q.test/a" });   // its summary takes that stop; b still waits
+  assert.deepEqual(t.items.map((x) => x.jobId || x.url), ["j1", "j3", "j9", "https://q.test/b"]);
+  assert.deepEqual([t.pos, canForward(t), queuedCount(t)], [2, true, 1]);
+  t = pushTrail(t, { ...it(8), url: "https://q.test/b" });          // dipped directly instead: no longer waiting
+  assert.equal(queuedCount(t), 0);
+});
+
+test("panel: forward onto a queued link summarizes it, and the trail keeps the rest of the queue", async () => {
+  const r = await three();
+  const st = await r.c.d.storage.get(["trail"]);
+  const queued = queueTrail(queueTrail(st.trail, "https://v.test/q1"), "https://v.test/q2");
+  await r.c.d.storage.set({ trail: queued });
+  r.c.onStorageChange({ trail: { newValue: queued } }, "local");   // what chrome.storage.onChanged tells the panel
+  await r.tick();
+  assert.equal(r.state.last.trailForward, true);
+  const posts = r.log.fetches.filter((f) => f.method === "POST").length;
+  assert.equal(await r.c.goTrail(1), true);
+  await r.tick(); await r.tick();
+  assert.equal(r.log.fetches.filter((f) => f.method === "POST").length, posts + 1, "the queued link was submitted");
+  assert.equal(r.state.last.source.url, "https://v.test/q1");
+  const after = (await r.c.d.storage.get(["trail"])).trail;
+  assert.deepEqual(after.items.map((x) => x.queued ? "Q:" + x.url : x.url), ["https://v.test/1", "https://v.test/2", "https://v.test/3", "https://v.test/q1", "Q:https://v.test/q2"]);
+  assert.equal(r.state.last.trailForward, true);
 });

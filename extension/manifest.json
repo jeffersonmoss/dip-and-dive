@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dip'n'Dive",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Right-click a link, page or YouTube video for a short summary from your own Claude or Codex.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7z9/nXIY2QAG58a6pmNG4TkUAMmjreRF00A934yHBFoLWB4IbpoHm3Jy5BG6nYwk6k/EwU/nBFF+84gLCbeTTEqLBDXknrK/vfPMX+DOTpf9vQDFy8DZqaPeT2LHCfdZMtZfx+2mBH1GIuqmOidPSEbIQC6ukrrVR6BPu4t79hkoELvpW+Rucr5GygrBzHRHY9AO5ji7GcAp//vBNwKw7HF9bArp0k+TEsH9B1T1FvgwkHGWaBFS7+axCbHZa2QgvXLU/IrbY9w5iU9v8pv5gDXvs2FNSngZq4bVTmr6mD06hiRbNNbywCarKjMB4Taf2QP9L3x2I+PjQHQ2M3I3JQIDAQAB",
   "minimum_chrome_version": "116",

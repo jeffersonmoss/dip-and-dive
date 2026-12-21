@@ -2,11 +2,17 @@
 import { DEFAULT_MODE, menuLabel, normalizeMode } from "./modes.js";
 import { OPEN_HISTORY, createHistoryOpener } from "./history.js";
 import { pickUrl } from "./urls.js";
+import { TRAIL, queueTrail } from "./trail.js";
 import { registerWatchedRecorder } from "./watched.js";
 import { registerYoutubeActions } from "./youtube-actions.js";
 import { registerMediaHush } from "./media-hush.js";
 
 export const MENU_ID = "dipdive-run";
+// 1.13: right-click > Queue puts the link at the end of the back/forward trail. The menu item belongs to the small
+// "Dip'n'Dive Queue" extension (../queue-helper, installed as the Queue folder), because Chrome folds two items from one extension into a submenu;
+// it sends the click here, and only a message from that extension's fixed id is accepted.
+export const QUEUE_HELPER_ID = "jfldaoochgeeamknpmbbjjdpmfkpbdgc";
+export const QUEUE_MESSAGE = "dipdive-queue";
 export const TOGGLE_COMMAND = "toggle-panel";  // Option+W, see manifest "commands"
 export const slotKey = (windowId) => `slot:${windowId}`;
 
@@ -50,11 +56,33 @@ export function registerBackground(chrome, uuid = () => crypto.randomUUID()) {
     const title = menuLabel(await currentMode());
     chrome.contextMenus.create({ id: MENU_ID, title, contexts: ["link", "video", "page"] }, swallow);
   });
+  // Queue changes the trail in storage only; a queue click must not race another one, so they run one after another.
+  let queueing = Promise.resolve();
+  function queueLink(url) {
+    queueing = queueing.then(async () => {
+      const st = await chrome.storage.local.get([TRAIL.key]);
+      await chrome.storage.local.set({ [TRAIL.key]: queueTrail(st[TRAIL.key], url) });
+      if (chrome.action && chrome.action.setBadgeText) {  // a brief "+1" on the toolbar icon says it was queued
+        chrome.action.setBadgeText({ text: "+1" }, swallow);
+        setTimeout(() => chrome.action.setBadgeText({ text: "" }, swallow), 1500);
+      }
+    }).catch(() => {});
+    return queueing;
+  }
   chrome.runtime.onStartup.addListener(() => { setLabel(); });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.mode) setLabel();
   });
 
+  if (chrome.runtime.onMessageExternal) {
+    chrome.runtime.onMessageExternal.addListener((m, sender, sendResponse) => {
+      if (!sender || sender.id !== QUEUE_HELPER_ID || !m || m.type !== QUEUE_MESSAGE) return false;
+      const url = m.info && typeof m.info === "object" ? pickUrl(m.info) : null;
+      if (!url) { sendResponse({ ok: false }); return false; }
+      queueLink(url).then(() => sendResponse({ ok: true }));
+      return true;  // the answer is sent later
+    });
+  }
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     // Nothing may be awaited before this call: Chrome only honors the user gesture synchronously.
     const windowId = tab && tab.windowId;

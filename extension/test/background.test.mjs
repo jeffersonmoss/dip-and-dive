@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerBackground, slotKey, MENU_ID } from "../lib/background-core.js";
+import { registerBackground, slotKey, MENU_ID, QUEUE_HELPER_ID, QUEUE_MESSAGE } from "../lib/background-core.js";
 
 function mockChrome(mode) {
   const calls = [];
   const store = mode ? { mode } : {};
-  const L = { installed: [], startup: [], changed: [], clicked: [] };
+  const L = { installed: [], startup: [], changed: [], clicked: [], external: [] };
   const chrome = {
-    runtime: { lastError: undefined, onInstalled: { addListener: (f) => L.installed.push(f) }, onStartup: { addListener: (f) => L.startup.push(f) } },
+    runtime: { lastError: undefined, onMessageExternal: { addListener: (f) => L.external.push(f) }, onInstalled: { addListener: (f) => L.installed.push(f) }, onStartup: { addListener: (f) => L.startup.push(f) } },
     storage: {
       local: { get: async (k) => (k === null ? { ...store } : { ...store }), set: (o) => { calls.push(["set", o]); Object.assign(store, o); return Promise.resolve(); },
                remove: async (keys) => { for (const k of keys) delete store[k]; } },
@@ -24,7 +24,7 @@ test("menu is created once in onInstalled with the current mode label; startup a
   registerBackground(m.chrome);
   await m.L.installed[0]();
   const creates = m.calls.filter((c) => c[0] === "create");
-  assert.equal(creates.length, 1);
+  assert.equal(creates.length, 1, "one item, so Chrome keeps it in the main menu");
   assert.deepEqual(creates[0][1], { id: MENU_ID, title: "Dip'n'Dive", contexts: ["link", "video", "page"] });
   m.L.startup[0]();
   m.L.changed[0]({ mode: { newValue: "claude-dive" } }, "local");
@@ -136,4 +136,20 @@ test("the manifest asks for Option+W (Alt+W) on the toggle command", async () =>
   const fs = await import("node:fs");
   const man = JSON.parse(fs.readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
   assert.deepEqual(man.commands["toggle-panel"].suggested_key, { default: "Alt+W", mac: "Alt+W" });
+});
+
+test("Queue: a link from the Queue helper goes to the end of the trail, no panel; twice is once; strangers are ignored", async () => {
+  const m = mockChrome();
+  m.store.trail = { items: [{ url: "https://a.test/1", jobId: "j1" }], pos: 0 };
+  registerBackground(m.chrome);
+  m.calls.length = 0;
+  const send = (id, linkUrl) => new Promise((r) => { const kept = m.L.external[0]({ type: QUEUE_MESSAGE, info: { linkUrl, pageUrl: "https://p.test" } }, { id }, r); if (!kept) r(null); });
+  assert.deepEqual(await send(QUEUE_HELPER_ID, "https://q.test/1"), { ok: true });
+  await send(QUEUE_HELPER_ID, "https://q.test/2");
+  await send(QUEUE_HELPER_ID, "https://q.test/1");
+  assert.equal(await send("someotherextensionid", "https://evil.test/"), null);
+  assert.ok(!m.calls.some((c) => c[0] === "open"), "the panel is not opened");
+  assert.deepEqual(m.store.trail.items.map((x) => x.url), ["https://a.test/1", "https://q.test/1", "https://q.test/2"]);
+  assert.equal(m.store.trail.pos, 0);
+  assert.ok(m.store.trail.items[1].queued);
 });

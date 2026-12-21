@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Dip'n'Dive Queue",
+  "version": "1.0",
+  "description": "Adds a Queue item to the right-click menu that sends the link to Dip'n'Dive's queue.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAk/IknYmVA7bMQYus9nRdiIoqDc6TVpxgmI4egdawSI4TbwOKOi4plZnPWKRrsGfy6HcwAgpHhvmQwsvdcwPZTncBnx8ZZioj3ps2SkusHKkbE1HXpQo/lC7Z1fnkfnhnVp2Hr6gFT5gh4F+vFL/z3C+wVRGCMWnfGJSrmOyzVcWQeemlFGuJOwKN1mizwjjuPrYb70aB3OKN9aqmm6slf+rXsZTTKDCZ5evETsU0/Mw3UFkbugIoCe7UK0liwfTOgwwq4Ybc5H6m8UpfdFGksPBFX2EwFm5q8jEhWXVgkhbADKjUqqIkKF/J5XFQCnmM7ODaJ3bs1hMoOWJ4yK2L7QIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["contextMenus"],
+  "background": { "service_worker": "background.js" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

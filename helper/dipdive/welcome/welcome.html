@@ -21,6 +21,7 @@ button{font:inherit;font-size:15px;font-weight:600;padding:8px 14px;border-radiu
 <li><b>Open Chrome's extensions page.</b><p class="muted">Paste this in Chrome's address bar and press Enter.</p><div class="path"><code id="ext">chrome://extensions</code><button type="button" data-copy="ext">Copy</button></div></li>
 <li><b>Turn on Developer mode.</b><p class="muted">The switch is at the top right of that page.</p></li>
 <li><b>Click Load unpacked and choose this folder.</b><p class="muted">It is also open in {{FILES}}. You can drag it onto the extensions page instead.</p><div class="path"><code id="folder">{{FOLDER}}</code><button type="button" data-copy="folder">Copy</button></div></li>
+<li><b>Optional: add the Queue item.</b><p class="muted">Click Load unpacked again and choose this folder. Right-click a link and choose Queue to save it for later; the forward arrow in the panel takes you through what you queued.</p><div class="path"><code id="queue">{{QUEUE}}</code><button type="button" data-copy="queue">Copy</button></div></li>
 </ol>
 <div id="state" role="status">Waiting for the extension...</div>
 <script>

@@ -9,5 +9,5 @@ launchctl bootout "gui/$(id -u)/$label" 2>/dev/null; sleep 1
 rm -f "$HOME/Library/LaunchAgents/$label.plist"
 for part in app bin cache data env python; do rm -rf "${app:?}/$part"; done
 rm -f "$app/config.json"; rmdir "$app" 2>/dev/null
-rm -rf "${user:?}/Extension"; rm -f "$user/Uninstall Dip and Dive.command"; rmdir "$user" 2>/dev/null
+rm -rf "${user:?}/Extension" "${user:?}/Queue"; rm -f "$user/Uninstall Dip and Dive.command"; rmdir "$user" 2>/dev/null
 echo; echo "Removed. Last step: in Chrome, open chrome://extensions and click Remove under Dip'n'Dive."; echo

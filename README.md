@@ -34,6 +34,7 @@ macOS may say that a background item called "python" was added. That is the help
 2. **Ask:** type a question under the summary, or click the microphone.
 3. **Playlists:** the two long arrows step through a YouTube playlist.
 4. **Look back:** the hourglass opens every summary you have made, with search.
+5. **Queue:** right-click a link and choose Queue to save it for later without opening the panel. The forward arrow takes you through what you queued, and each one is summarized when you reach it. Queue is a second small extension, in the `Queue` folder inside `Dip and Dive`; load it the same way as the main one. Chrome puts two items from one extension in a submenu, which is why it is separate.
 
 Your history is also a plain text file, in the `Dip and Dive` folder inside your user folder.
 

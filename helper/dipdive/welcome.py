@@ -16,5 +16,6 @@ def load(name):
         return body, "image/png"
     folder = os.path.join(osdep.user_dir(), "Extension")
     body = (body.decode("utf-8").replace("{{FOLDER}}", html.escape(folder))
+            .replace("{{QUEUE}}", html.escape(os.path.join(osdep.user_dir(), "Queue")))
             .replace("{{FILES}}", "File Explorer" if osdep.WINDOWS else "Finder" if sys.platform == "darwin" else "your file manager"))
     return body.encode("utf-8"), "text/html; charset=utf-8"

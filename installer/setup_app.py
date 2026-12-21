@@ -202,6 +202,7 @@ def main():
         shutil.copyfile(os.path.join(SRC, "installer", n), os.path.join(APP, "app", n))
     folder = os.path.join(user, "Extension")
     mirror(os.path.join(SRC, "extension"), folder, skip=("test", "package.json"))
+    mirror(os.path.join(SRC, "queue-helper"), os.path.join(user, "Queue"))  # optional second extension: right-click > Queue
     token = load_token(os.path.join(data, "token"))
     write_private(os.path.join(APP, "config.json"), json.dumps({"port": port, "version": version, "extension_id": extension_id}))
     write_private(os.path.join(folder, "local-config.json"), json.dumps({"base": f"http://127.0.0.1:{port}", "token": token}))

@@ -12,9 +12,12 @@ from .proc import run
 from .prompts import ask_message, system_prompt, user_message
 from .tmp import tempdir
 
-# Small, fast models first. When an account or an older program does not know one, the next is tried and the answer is
+# "sonnet" is Claude Code's own name for the newest Sonnet; NEWEST_CODEX is replaced by the newest Terra this account is
+# offered (codex_model). When an account or an older program does not know one, the next is tried and the answer is
 # remembered until the helper restarts. None means "whatever that program uses by default".
-MODELS = {"claude": ["claude-haiku-5-5", "haiku"], "codex": ["gpt-6.1-luna", "gpt-6.1-terra", None]}
+CODEX_FAMILY = "terra"
+NEWEST_CODEX = "newest-terra"
+MODELS = {"claude": ["sonnet", "haiku", None], "codex": [NEWEST_CODEX, "gpt-6.1-terra", None]}
 for _p in MODELS:
     if os.environ.get(f"DIPDIVE_{_p.upper()}_MODEL"):
         MODELS[_p] = [os.environ[f"DIPDIVE_{_p.upper()}_MODEL"]]
@@ -177,12 +180,12 @@ def _message(level, title, url, text, question, history, summary=None):
 
 
 def call_claude(level: str, title: str, url: str, text: str, raw_out: dict = None, question=None, history=None,
-                summary=None, model=MODELS["claude"][0]) -> str:
+                summary=None, model=None) -> str:
     path = providers.find("claude")
     if not path:
         raise DipDiveError("not_installed", "Claude Code is not installed on this computer.")
     args = [*providers.command("claude"), "-p", "--output-format", "json", "--safe-mode", "--strict-mcp-config",
-            "--tools", "", "--no-session-persistence", "--model", model,
+            "--tools", "", "--no-session-persistence", *(["--model", model] if model else []),
             "--system-prompt", system_prompt(level)]
     with tempdir("empty cwd for an isolated claude call") as d:
         r = run(args, TIMEOUT[level], _message(level, title, url, text, question, history, summary), cwd=os.path.join(d, "work"),
@@ -238,8 +241,38 @@ def _codex_event_check(tool_events):
     return on_line
 
 
+_codex_model = {"slug": None, "at": None}
+
+
+def newest_codex_model(catalog, family=CODEX_FAMILY):
+    """The highest version of a family among the models this account is offered, e.g. gpt-6.1-terra; None if there is none."""
+    best = None
+    for m in catalog.get("models") or []:
+        slug = m.get("slug") if isinstance(m, dict) else None
+        hit = re.fullmatch(rf"gpt-(\d+(?:\.\d+)*)-{re.escape(family)}", slug) if isinstance(slug, str) else None
+        if hit and m.get("visibility") != "hide":  # hidden: on its way out
+            v = tuple(int(x) for x in hit.group(1).split("."))
+            if best is None or v > best[0]:
+                best = (v, slug)
+    return best[1] if best else None
+
+
+def codex_model():
+    """The newest model of CODEX_FAMILY, asked from Codex at most once an hour. None when the list cannot be read."""
+    now = time.monotonic()
+    if _codex_model["at"] is None or now - _codex_model["at"] > 3600:
+        _codex_model["at"] = now
+        try:
+            r = run([*providers.command("codex"), "debug", "models"], 20,
+                    env=providers.environment("codex", providers.find("codex")), max_bytes=5_000_000)
+            _codex_model["slug"] = (newest_codex_model(json.loads(r.text)) if r.rc == 0 else None) or _codex_model["slug"]
+        except (OSError, ValueError, AttributeError, TypeError):
+            pass
+    return _codex_model["slug"]
+
+
 def call_codex(level: str, title: str, url: str, text: str, raw_out: dict = None, question=None, history=None,
-               summary=None, model=MODELS["codex"][0]) -> str:
+               summary=None, model=None) -> str:
     ensure_codex_home()
     disable = verify_codex_features()
     path = providers.find("codex")
@@ -304,11 +337,18 @@ def call_model(provider: str, level: str, title: str, url: str, text: str, quest
     if level == "ask" and not (isinstance(question, str) and question.strip()):
         raise DipDiveError("invalid_mode", f"{provider}-ask needs a question")
     fn = call_claude if provider == "claude" else call_codex
-    chain = MODELS[provider]
+    chain, skipped = MODELS[provider], False
     for i in range(_works.get(provider, 0), len(chain)):
+        model = chain[i]
+        if model == NEWEST_CODEX:
+            model = codex_model()
+            if not model:  # the list could not be read this time: use the next one, and ask again later
+                skipped = True
+                continue
         try:
-            out = fn(level, title, url, text, question=question, history=history, summary=summary, model=chain[i])
-            _works[provider] = i
+            out = fn(level, title, url, text, question=question, history=history, summary=summary, model=model)
+            if not skipped:
+                _works[provider] = i
             return out
         except DipDiveError as e:
             if e.code != "model_unavailable" or i == len(chain) - 1:

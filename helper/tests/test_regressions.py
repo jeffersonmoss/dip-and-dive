@@ -500,5 +500,30 @@ def tearDownModule():
         shutil.rmtree(d, ignore_errors=True)
 
 
+class NewestCodexModel(unittest.TestCase):
+    def pick(self, *slugs):
+        return models.newest_codex_model({"models": [{"slug": x.strip("-"), "visibility": "hide" if x.startswith("-") else "list"} for x in slugs]})
+
+    def test_the_highest_visible_version_wins(self):
+        self.assertEqual(self.pick("gpt-5.6-terra", "gpt-6.2-sol", "gpt-6.10-terra", "gpt-6.9-terra", "-gpt-7-terra", "gpt-8-terra-preview"), "gpt-6.10-terra")
+        self.assertIsNone(self.pick("gpt-6.2-sol"))
+        self.assertIsNone(models.newest_codex_model({"models": [None, {}, {"slug": 3}]}))
+
+    def test_unreadable_list_uses_the_next_model_without_settling_on_it(self):
+        old = models.codex_model, models.call_codex, dict(models._works)
+        def undo():
+            models.codex_model, models.call_codex = old[0], old[1]
+            models._works.clear(); models._works.update(old[2])
+        self.addCleanup(undo)
+        models._works.clear()
+        used, newest = [], [None]
+        models.codex_model = lambda: newest[0]
+        models.call_codex = lambda *a, model=None, **k: used.append(model) or "ok"
+        models.call_model("codex", "dip", "t", "u", "x")
+        newest[0] = "gpt-6.4-terra"
+        models.call_model("codex", "dip", "t", "u", "x")
+        self.assertEqual(used, ["gpt-6.1-terra", "gpt-6.4-terra"])
+
+
 if __name__ == "__main__":
     unittest.main()

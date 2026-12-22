@@ -397,7 +397,7 @@ class AskServer(Base):
         self.assertEqual((j["state"], j["result_markdown"]), ("done", "codex answer 1"))
         self.assertEqual((len(calls(self.rec, "claude-")), len(calls(self.rec, "codex-"))), (1, 1))
         args = json.loads(read(self.rec, "codex-1.args"))
-        self.assertEqual(args[args.index("-m") + 1], models.MODELS["codex"][0])
+        self.assertEqual(args[args.index("-m") + 1], "gpt-6.1-terra")
         self.assertIn("model_reasoning_effort=low", args)
         self.assertIn("<question>\nwho said it?\n</question>", read(self.rec, "codex-1.in"))
 

@@ -66,3 +66,7 @@ Your history is also a plain text file, in the `Dip and Dive` folder inside your
 4. Dependencies are pinned with hashes. After editing `helper/requirements.in`, run `uv pip compile --universal --python-version 3.13 --generate-hashes requirements.in -o requirements.txt` in `helper/`.
 
 Dip'n'Dive is an independent project. It is not made or endorsed by Anthropic, OpenAI, Google or YouTube.
+
+## License
+
+[MIT](LICENSE). You may use, change and share it.
